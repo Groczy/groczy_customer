@@ -58,6 +58,19 @@ service cloud.firestore {
         request.resource.data.referredBy.size() > 0;
     }
 
+    // TODO(security): top-ups are currently credited client-side after the
+    // Razorpay modal succeeds, matching the existing online-order flow. Move
+    // payment verification (and the balance credit) to a Cloud Function before
+    // treating this as production-grade.
+    function isOwnerWalletTopUp() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return changed.hasOnly(['walletBalance']) &&
+        request.resource.data.walletBalance is number &&
+        resource.data.walletBalance is number &&
+        request.resource.data.walletBalance > resource.data.walletBalance &&
+        request.resource.data.walletBalance - resource.data.walletBalance <= 10000;
+    }
+
     function isCustomerOrderCreate(orderId) {
       return isLoggedIn() &&
         request.resource.data.keys().hasOnly([
@@ -155,7 +168,8 @@ service cloud.firestore {
         (isOwner(userId) &&
           (isSafeProfileUpdate() ||
             isOwnerOrderBookkeepingUpdate() ||
-            isOwnerReferralAttach()));
+            isOwnerReferralAttach() ||
+            isOwnerWalletTopUp()));
       allow delete: if isSuperAdmin();
 
       // User delivery addresses (owner or admin only)
@@ -271,7 +285,18 @@ service cloud.firestore {
     match /transactions/{txId} {
       allow read: if isLoggedIn() && resource.data.userId == request.auth.uid
         || isAdmin();
-      allow write: if isAdmin();
+      allow create: if isLoggedIn() &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.keys().hasOnly([
+          'userId', 'amount', 'type', 'description', 'orderId',
+          'paymentId', 'createdAt'
+        ]) &&
+        request.resource.data.amount is number &&
+        request.resource.data.amount > 0 &&
+        request.resource.data.type in [
+          'credit', 'debit', 'refund', 'cashback', 'referral'
+        ];
+      allow update, delete: if isAdmin();
     }
 
     // ── Referrals ─────────────────────────────────────────────────────────────

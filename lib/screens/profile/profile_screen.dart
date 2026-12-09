@@ -343,7 +343,9 @@ class _StatsRow extends StatelessWidget {
         iconBg: AppColors.primarySurface,
         label: 'Wallet balance',
         value: '₹${user.walletBalance.toStringAsFixed(2)}',
-        hint: 'Use at checkout',
+        hint: '+ Add money',
+        hintColor: AppColors.primary,
+        onTap: () => context.go(AppRoutes.wallet),
       ),
       _StatTile(
         icon: Icons.stars_rounded,
@@ -399,6 +401,8 @@ class _StatTile extends StatelessWidget {
   final String label;
   final String value;
   final String hint;
+  final Color? hintColor;
+  final VoidCallback? onTap;
 
   const _StatTile({
     required this.icon,
@@ -407,6 +411,8 @@ class _StatTile extends StatelessWidget {
     required this.label,
     required this.value,
     required this.hint,
+    this.hintColor,
+    this.onTap,
   });
 
   @override
@@ -447,41 +453,55 @@ class _StatTile extends StatelessWidget {
           hint,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 10.5, color: AppColors.textHint),
+          style: TextStyle(
+            fontSize: 10.5,
+            color: hintColor ?? AppColors.textHint,
+            fontWeight:
+                hintColor == null ? FontWeight.w400 : FontWeight.w700,
+          ),
         ),
       ],
     );
 
     return Container(
-      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: const Color(0xFFECECF1)),
       ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          // Side-by-side icon + text needs room for the full label; when the
-          // tile is narrow (2-up on phones) stack the icon above the text.
-          if (constraints.maxWidth < 210) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                iconBox,
-                const SizedBox(height: 10),
-                textBlock,
-              ],
-            );
-          }
-          return Row(
-            children: [
-              iconBox,
-              const SizedBox(width: 12),
-              Expanded(child: textBlock),
-            ],
-          );
-        },
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                // Side-by-side icon + text needs room for the full label; when
+                // the tile is narrow (2-up on phones) stack the icon above.
+                if (constraints.maxWidth < 210) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      iconBox,
+                      const SizedBox(height: 10),
+                      textBlock,
+                    ],
+                  );
+                }
+                return Row(
+                  children: [
+                    iconBox,
+                    const SizedBox(width: 12),
+                    Expanded(child: textBlock),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
       ),
     );
   }

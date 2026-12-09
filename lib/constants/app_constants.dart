@@ -55,6 +55,7 @@ class AppRoutes {
   static const String orders = '/orders';
   static const String orderDetail = '/order';
   static const String profile = '/profile';
+  static const String wallet = '/wallet';
   static const String search = '/search';
   static const String offers = '/offers';
   static const String wishlist = '/wishlist';

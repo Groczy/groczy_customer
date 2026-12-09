@@ -1,9 +1,5 @@
 // ignore_for_file: deprecated_member_use, use_build_context_synchronously
 
-import 'dart:async';
-import 'dart:js_interop';
-import 'dart:js_interop_unsafe';
-import 'package:web/web.dart' as web;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -11,6 +7,7 @@ import 'package:uuid/uuid.dart';
 import '../../constants/app_constants.dart';
 import '../../models/models.dart';
 import '../../providers/providers.dart';
+import '../../utils/razorpay.dart';
 import '../../widgets/web_navbar.dart';
 
 class CheckoutScreen extends ConsumerStatefulWidget {
@@ -95,39 +92,14 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
     setState(() => _placing = true);
     try {
-      final completer = Completer<String?>();
-
-      // Store callbacks on window so Razorpay can call them
-      (web.window as JSObject).setProperty(
-        'rzpPaymentSuccess'.toJS,
-        ((JSString paymentId) {
-          if (!completer.isCompleted) completer.complete(paymentId.toDart);
-        }).toJS,
+      final paymentId = await openRazorpayCheckout(
+        key: razorpayKey,
+        amount: grandTotal,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        description: 'Grocery Order',
       );
-      (web.window as JSObject).setProperty(
-        'rzpPaymentDismiss'.toJS,
-        (() {
-          if (!completer.isCompleted) completer.complete(null);
-        }).toJS,
-      );
-
-      final optionsJson = _buildRazorpayOptions(razorpayKey, grandTotal, user);
-      (web.window as JSObject).callMethod(
-        'eval'.toJS,
-        '''
-          (function() {
-            var options = $optionsJson;
-            options.handler = function(response) {
-              window.rzpPaymentSuccess(response.razorpay_payment_id);
-            };
-            options.modal = { ondismiss: function() { window.rzpPaymentDismiss(); } };
-            var rzp = new Razorpay(options);
-            rzp.open();
-          })();
-        '''.toJS,
-      );
-
-      final paymentId = await completer.future.timeout(const Duration(minutes: 5));
       if (paymentId == null) {
         setState(() => _placing = false);
         return; // User dismissed
@@ -140,22 +112,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         setState(() => _placing = false);
       }
     }
-  }
-
-  String _buildRazorpayOptions(String key, double amount, UserModel user) {
-    return '''{
-      "key": "$key",
-      "amount": ${(amount * 100).toInt()},
-      "currency": "INR",
-      "name": "Groczy",
-      "description": "Grocery Order",
-      "prefill": {
-        "name": "${user.name.replaceAll('"', '')}",
-        "email": "${(user.email ?? '').replaceAll('"', '')}",
-        "contact": "${user.phone}"
-      },
-      "theme": { "color": "#2E7D32" }
-    }''';
   }
 
   Future<void> _submitOrder(

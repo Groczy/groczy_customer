@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/models.dart';
 import '../services/auth_service.dart';
 import '../services/product_service.dart';
+import '../services/wallet_service.dart';
 
 // ── SharedPreferences ─────────────────────────────────────────────────────────
 final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
@@ -30,6 +31,16 @@ final currentUserProvider = StreamProvider<UserModel?>((ref) {
 // ── Products ──────────────────────────────────────────────────────────────────
 final productServiceProvider = Provider<ProductService>((ref) => ProductService());
 final orderServiceProvider = Provider<OrderService>((ref) => OrderService());
+
+// ── Wallet ────────────────────────────────────────────────────────────────────
+final walletServiceProvider = Provider<WalletService>((ref) => WalletService());
+
+final walletTransactionsProvider =
+    StreamProvider<List<WalletTransaction>>((ref) {
+  final uid = ref.watch(authStateProvider).valueOrNull?.uid;
+  if (uid == null) return Stream.value(const <WalletTransaction>[]);
+  return ref.watch(walletServiceProvider).transactions(uid);
+});
 
 final categoriesProvider = StreamProvider<List<CategoryModel>>((ref) {
   return ref.watch(productServiceProvider).getCategories();

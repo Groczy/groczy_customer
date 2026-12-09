@@ -17,6 +17,7 @@ import 'screens/cart/checkout_screen.dart';
 import 'screens/orders/orders_screen.dart';
 import 'screens/orders/order_detail_screen.dart';
 import 'screens/profile/profile_screen.dart';
+import 'screens/wallet/wallet_screen.dart';
 import 'screens/offers/offers_screen.dart';
 import 'screens/wishlist/wishlist_screen.dart';
 import 'screens/legal/legal_screens.dart';
@@ -50,7 +51,7 @@ class GroczyWebApp extends ConsumerWidget {
       initialLocation: AppRoutes.home,
       redirect: (context, state) {
         final isLoggedIn = ref.read(authStateProvider).valueOrNull != null;
-        final protectedRoutes = [AppRoutes.checkout, AppRoutes.profile];
+        final protectedRoutes = [AppRoutes.checkout, AppRoutes.profile, AppRoutes.wallet];
         final isProtected = protectedRoutes.any((r) => state.matchedLocation.startsWith(r));
         if (!isLoggedIn && isProtected) {
           return '${AppRoutes.login}?redirect=${Uri.encodeComponent(state.uri.toString())}';
@@ -88,6 +89,7 @@ class GroczyWebApp extends ConsumerWidget {
           builder: (_, state) => OrderDetailScreen(orderId: state.pathParameters['id']!),
         ),
         GoRoute(path: AppRoutes.profile, builder: (_, __) => const ProfileScreen()),
+        GoRoute(path: AppRoutes.wallet, builder: (_, __) => const WalletScreen()),
         GoRoute(path: AppRoutes.offers, builder: (_, __) => const OffersScreen()),
         GoRoute(path: AppRoutes.wishlist, builder: (_, __) => const WishlistScreen()),
         GoRoute(path: AppRoutes.terms, builder: (_, __) => const TermsScreen()),
