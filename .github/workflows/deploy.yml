@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -40,29 +40,31 @@ jobs:
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: build/web
-
-      # GitHub's artifact API is eventually consistent: right after upload the
-      # artifact may not be listed yet, which makes deploy-pages fail with
-      # "No artifacts named github-pages were found". Poll until it shows up.
-      - name: Wait for artifact to become queryable
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          for attempt in 1 2 3 4 5 6 7 8; do
-            found=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" \
-              --jq '[.artifacts[] | select(.name=="github-pages")] | length')
-            echo "attempt ${attempt}: github-pages artifacts found = ${found}"
-            if [ "${found}" -gt 0 ]; then
-              exit 0
-            fi
-            sleep 10
-          done
-          echo "::warning::artifact still not queryable, continuing anyway"
-
-      - name: Deploy to GitHub Pages
+      # Published straight to the `gh-pages` branch with git.
+      # The artifact-based deploy-pages action is intentionally avoided: its
+      # pinned @actions/artifact client lists artifacts through the legacy
+      # backend while upload-artifact writes to the new one, so it always
+      # reports "No artifacts named github-pages were found".
+      - name: Publish to gh-pages branch
         id: deployment
-        uses: actions/deploy-pages@v4
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cd build/web
+
+          # Prevent GitHub Pages from running Jekyll over the build output.
+          touch .nojekyll
+
+          rm -rf .git
+          git init -q
+          git checkout -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Deploy ${GITHUB_SHA} from ${GITHUB_REF_NAME}"
+          git push -f \
+            "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+            HEAD:gh-pages
+
+          echo "page_url=https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}" >> "$GITHUB_OUTPUT"
