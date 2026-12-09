@@ -45,6 +45,24 @@ jobs:
         with:
           path: build/web
 
+      # GitHub's artifact API is eventually consistent: right after upload the
+      # artifact may not be listed yet, which makes deploy-pages fail with
+      # "No artifacts named github-pages were found". Poll until it shows up.
+      - name: Wait for artifact to become queryable
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for attempt in 1 2 3 4 5 6 7 8; do
+            found=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" \
+              --jq '[.artifacts[] | select(.name=="github-pages")] | length')
+            echo "attempt ${attempt}: github-pages artifacts found = ${found}"
+            if [ "${found}" -gt 0 ]; then
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::warning::artifact still not queryable, continuing anyway"
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
