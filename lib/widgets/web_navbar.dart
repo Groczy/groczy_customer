@@ -2,25 +2,28 @@
 
 import 'dart:async';
 import 'dart:convert';
-import 'dart:js_interop';
 import 'dart:math' as math;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
-import 'package:web/web.dart' as web;
 import '../constants/app_constants.dart';
 import '../constants/responsive.dart';
 import '../models/models.dart';
 import '../providers/providers.dart';
 import '../services/product_service.dart';
+import '../utils/geolocation.dart';
 
 class WebNavBar extends ConsumerStatefulWidget implements PreferredSizeWidget {
   const WebNavBar({super.key});
 
   static const double _barHeight = 72;
-  static const double _compactHeight = 124;
+  // The compact bar stacks a 52px logo row, a 4px gap and the 46px search
+  // field, wrapped in 10/12px vertical padding. `_NavSurface` also draws a
+  // 1px bottom border, which eats into the child's height — so the bar needs
+  // one extra pixel for the content to fit exactly.
+  static const double _compactHeight = 125;
 
   @override
   Size get preferredSize {
@@ -803,23 +806,11 @@ class _LocationWidgetState extends ConsumerState<_LocationWidget> {
       });
     }
     try {
-      final completer = Completer<Map<String, double>>();
-
-      web.window.navigator.geolocation.getCurrentPosition(
-        (web.GeolocationPosition pos) {
-          if (!completer.isCompleted) {
-            completer.complete({
-              'lat': pos.coords.latitude.toDouble(),
-              'lng': pos.coords.longitude.toDouble(),
-            });
-          }
-        }.toJS,
-        (web.GeolocationPositionError err) {
-          if (!completer.isCompleted) completer.completeError('denied');
-        }.toJS,
-      );
-
-      final coords = await completer.future.timeout(const Duration(seconds: 12));
+      final coords = await requestCurrentPosition();
+      if (coords == null) {
+        if (mounted) setState(() => _address = 'Set location');
+        return;
+      }
 
       final uri = Uri.parse(
           'https://nominatim.openstreetmap.org/reverse'

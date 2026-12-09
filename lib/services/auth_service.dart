@@ -97,40 +97,104 @@ class AuthService {
     return '$prefix$suffix';
   }
 
-  Future<void> addAddress(String uid, AddressModel address) async {
-    final addressId = const Uuid().v4();
-    final newAddress = AddressModel(
-      id: addressId,
-      label: address.label,
-      fullAddress: address.fullAddress,
-      landmark: address.landmark,
-      city: address.city,
-      state: address.state,
-      pincode: address.pincode,
-      name: address.name,
-      contact: address.contact,
-      latitude: 0,
-      longitude: 0,
-      isDefault: address.isDefault,
-    );
+  /// Adds or updates [address] on the user's profile.
+  ///
+  /// The "default" address is exclusive — exactly one address may carry
+  /// `isDefault`, and `defaultAddressId` always points at it. When a new
+  /// default is chosen the previous one is demoted, and when the current
+  /// default is edited without keeping the flag another address is promoted
+  /// so the account never ends up without one.
+  Future<void> saveAddress(
+    String uid,
+    AddressModel address, {
+    bool makeDefault = false,
+  }) async {
+    final doc = await _db.collection('users').doc(uid).get();
+    final data = doc.data() ?? <String, dynamic>{};
+
+    final existing = (data['addresses'] as List<dynamic>? ?? [])
+        .map((a) => AddressModel.fromMap(Map<String, dynamic>.from(a as Map)))
+        .toList();
+
+    final addressId =
+        address.id.isNotEmpty ? address.id : const Uuid().v4();
+    final previousDefaultId = data['defaultAddressId'] as String?;
+
+    // Replace an existing entry or append a new one.
+    final others =
+        existing.where((a) => a.id != addressId).toList();
+
+    String? defaultId;
+    if (makeDefault) {
+      defaultId = addressId;
+    } else if (previousDefaultId != null &&
+        previousDefaultId != addressId &&
+        others.any((a) => a.id == previousDefaultId)) {
+      defaultId = previousDefaultId;
+    } else if (others.isNotEmpty) {
+      // The previous default was this address (or was removed) — promote
+      // another one so exactly one address stays selected.
+      defaultId = others.first.id;
+    }
+
+    final addresses = <AddressModel>[
+      ...others.map((a) => a.copyWith(isDefault: a.id == defaultId)),
+      address.copyWith(id: addressId, isDefault: addressId == defaultId),
+    ];
+
     await _db.collection('users').doc(uid).update({
-      'addresses': FieldValue.arrayUnion([newAddress.toMap()]),
-      if (address.isDefault) 'defaultAddressId': addressId,
+      'addresses': addresses.map((a) => a.toMap()).toList(),
+      'defaultAddressId': defaultId,
     });
+  }
+
+  /// Backwards-compatible wrapper around [saveAddress] for new addresses.
+  Future<void> addAddress(String uid, AddressModel address) async {
+    await saveAddress(uid, address, makeDefault: address.isDefault);
   }
 
   Future<void> deleteAddress(String uid, String addressId) async {
     final doc = await _db.collection('users').doc(uid).get();
-    final data = doc.data() as Map<String, dynamic>;
-    final addresses = (data['addresses'] as List<dynamic>? ?? [])
-        .map((a) => AddressModel.fromMap(a))
+    final data = doc.data() ?? <String, dynamic>{};
+
+    final remaining = (data['addresses'] as List<dynamic>? ?? [])
+        .map((a) => AddressModel.fromMap(Map<String, dynamic>.from(a as Map)))
         .where((a) => a.id != addressId)
-        .map((a) => a.toMap())
         .toList();
-    await _db.collection('users').doc(uid).update({'addresses': addresses});
+
+    final previousDefaultId = data['defaultAddressId'] as String?;
+    final String? newDefaultId;
+    if (remaining.isEmpty) {
+      newDefaultId = null;
+    } else if (previousDefaultId != null &&
+        previousDefaultId != addressId &&
+        remaining.any((a) => a.id == previousDefaultId)) {
+      newDefaultId = previousDefaultId;
+    } else {
+      newDefaultId = remaining.first.id;
+    }
+
+    await _db.collection('users').doc(uid).update({
+      'addresses': remaining
+          .map((a) => a.copyWith(isDefault: a.id == newDefaultId))
+          .toList()
+          .cast<Map<String, dynamic>>(),
+      'defaultAddressId': newDefaultId,
+    });
   }
 
   Future<void> setDefaultAddress(String uid, String addressId) async {
-    await _db.collection('users').doc(uid).update({'defaultAddressId': addressId});
+    final doc = await _db.collection('users').doc(uid).get();
+    final data = doc.data() ?? <String, dynamic>{};
+
+    final addresses = (data['addresses'] as List<dynamic>? ?? [])
+        .map((a) => AddressModel.fromMap(Map<String, dynamic>.from(a as Map)))
+        .map((a) => a.copyWith(isDefault: a.id == addressId))
+        .toList();
+
+    await _db.collection('users').doc(uid).update({
+      'addresses': addresses.map((a) => a.toMap()).toList(),
+      'defaultAddressId': addressId,
+    });
   }
 }

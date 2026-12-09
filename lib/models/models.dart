@@ -138,6 +138,40 @@ class AddressModel {
     'longitude': longitude,
     'isDefault': isDefault,
   };
+
+  /// Returns a copy with the given fields replaced.
+  ///
+  /// Used when the "default" address changes: exactly one address may carry
+  /// [isDefault], so the flag is rewritten across the whole list.
+  AddressModel copyWith({
+    String? id,
+    String? label,
+    String? fullAddress,
+    String? landmark,
+    String? city,
+    String? state,
+    String? pincode,
+    String? name,
+    String? contact,
+    double? latitude,
+    double? longitude,
+    bool? isDefault,
+  }) {
+    return AddressModel(
+      id: id ?? this.id,
+      label: label ?? this.label,
+      fullAddress: fullAddress ?? this.fullAddress,
+      landmark: landmark ?? this.landmark,
+      city: city ?? this.city,
+      state: state ?? this.state,
+      pincode: pincode ?? this.pincode,
+      name: name ?? this.name,
+      contact: contact ?? this.contact,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
+      isDefault: isDefault ?? this.isDefault,
+    );
+  }
 }
 
 // ─── Category Model ───────────────────────────────────────────────────────────
