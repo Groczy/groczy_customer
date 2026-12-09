@@ -18,7 +18,7 @@ class CartScreen extends ConsumerWidget {
     final isLoggedIn = ref.watch(authStateProvider).valueOrNull != null;
 
     return Scaffold(
-      appBar: const WebNavBar(),
+      appBar: const WebNavBar(showBack: true),
       backgroundColor: AppColors.background,
       body: items.isEmpty
           ? Center(

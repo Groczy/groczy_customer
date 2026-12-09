@@ -17,7 +17,7 @@ class OrdersScreen extends ConsumerWidget {
     final isLoggedIn = ref.watch(authStateProvider).valueOrNull != null;
     if (!isLoggedIn) {
       return Scaffold(
-        appBar: const WebNavBar(),
+        appBar: const WebNavBar(showBack: true),
         body: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -34,7 +34,7 @@ class OrdersScreen extends ConsumerWidget {
     final orders = ref.watch(userOrdersProvider);
 
     return Scaffold(
-      appBar: const WebNavBar(),
+      appBar: const WebNavBar(showBack: true),
       backgroundColor: AppColors.background,
       body: Center(
         child: ConstrainedBox(

@@ -29,7 +29,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
     final hPad = w > 1100 ? 80.0 : 24.0;
 
     return Scaffold(
-      appBar: const WebNavBar(),
+      appBar: const WebNavBar(showBack: true),
       backgroundColor: AppColors.background,
       body: productAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),

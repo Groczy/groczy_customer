@@ -16,7 +16,7 @@ class OffersScreen extends ConsumerWidget {
     final subtotal = ref.watch(cartProvider.notifier).subtotal;
 
     return Scaffold(
-      appBar: const WebNavBar(),
+      appBar: const WebNavBar(showBack: true),
       backgroundColor: AppColors.background,
       body: Center(
         child: ConstrainedBox(

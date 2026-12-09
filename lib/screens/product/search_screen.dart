@@ -67,7 +67,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final isMobile = Responsive.isMobile(context);
 
     return Scaffold(
-      appBar: const WebNavBar(),
+      appBar: const WebNavBar(showBack: true),
       backgroundColor: AppColors.background,
       body: Scrollbar(
         child: SingleChildScrollView(

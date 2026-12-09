@@ -16,7 +16,18 @@ import '../services/product_service.dart';
 import '../utils/geolocation.dart';
 
 class WebNavBar extends ConsumerStatefulWidget implements PreferredSizeWidget {
-  const WebNavBar({super.key});
+  /// Shows a back button at the start of the bar (home leaves this off).
+  final bool showBack;
+
+  /// Where to go when there is no route to pop (for example after a direct
+  /// link or a `go` navigation that replaced the stack).
+  final String backTo;
+
+  const WebNavBar({
+    super.key,
+    this.showBack = false,
+    this.backTo = AppRoutes.home,
+  });
 
   static const double _barHeight = 72;
   // The compact bar stacks a 52px logo row, a 4px gap and the 46px search
@@ -292,6 +303,14 @@ class _WebNavBarState extends ConsumerState<WebNavBar> {
     );
   }
 
+  void _goBack() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(widget.backTo);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final cartCount = ref.watch(cartItemCountProvider);
@@ -327,6 +346,10 @@ class _WebNavBarState extends ConsumerState<WebNavBar> {
                 height: 52,
                 child: Row(
                   children: [
+                    if (widget.showBack) ...[
+                      _BackButton(onTap: _goBack),
+                      const SizedBox(width: 6),
+                    ],
                     Flexible(
                       child: _Logo(
                         onTap: () => context.go(AppRoutes.home),
@@ -359,6 +382,10 @@ class _WebNavBarState extends ConsumerState<WebNavBar> {
           padding: EdgeInsets.symmetric(horizontal: hPad),
           child: Row(
             children: [
+              if (widget.showBack) ...[
+                _BackButton(onTap: _goBack),
+                const SizedBox(width: 10),
+              ],
               _Logo(onTap: () => context.go(AppRoutes.home), height: 38),
               const SizedBox(width: 18),
               if (!isNarrow) ...[
@@ -418,6 +445,37 @@ class _WebNavBarState extends ConsumerState<WebNavBar> {
                 ),
               ],
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ── Back button ───────────────────────────────────────────────────────────────
+class _BackButton extends StatelessWidget {
+  final VoidCallback onTap;
+  const _BackButton({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: 'Back',
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+            color: AppColors.surfaceVariant,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: AppColors.divider),
+          ),
+          child: const Icon(
+            Icons.arrow_back_rounded,
+            size: 19,
+            color: AppColors.textPrimary,
           ),
         ),
       ),

@@ -85,7 +85,10 @@ class OrderDetailScreen extends ConsumerWidget {
     final orderAsync = ref.watch(orderDetailProvider(orderId));
 
     return Scaffold(
-      appBar: const WebNavBar(),
+      appBar: const WebNavBar(
+        showBack: true,
+        backTo: AppRoutes.orders,
+      ),
       backgroundColor: AppColors.background,
       body: orderAsync.when(
         data: (order) {

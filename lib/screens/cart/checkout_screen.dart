@@ -215,7 +215,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     }
 
     return Scaffold(
-      appBar: const WebNavBar(),
+      appBar: const WebNavBar(
+        showBack: true,
+        backTo: AppRoutes.cart,
+      ),
       backgroundColor: AppColors.background,
       body: Center(
         child: ConstrainedBox(

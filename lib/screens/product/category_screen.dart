@@ -25,7 +25,7 @@ class CategoryScreen extends ConsumerWidget {
     final horizontal = Responsive.pagePadding(context).left;
 
     return Scaffold(
-      appBar: const WebNavBar(),
+      appBar: const WebNavBar(showBack: true),
       backgroundColor: AppColors.background,
       body: Scrollbar(
         child: SingleChildScrollView(

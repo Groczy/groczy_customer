@@ -136,6 +136,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           ),
           _AnimatedBlobs(animation: _floatCtrl),
           _FloatingVeggies(animation: _floatCtrl, wide: isWide),
+          if (isWide)
+            Positioned(
+              top: 0,
+              left: 0,
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: _LoginBackButton(
+                    onTap: () => context.go(AppRoutes.home),
+                  ),
+                ),
+              ),
+            ),
           SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -168,7 +181,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                           )
                         : Column(
                             children: [
-                              _rise(_aPanel, const _MobileHeader()),
+                              _rise(
+                                _aPanel,
+                                _MobileHeader(
+                                  onBack: () => context.go(AppRoutes.home),
+                                ),
+                              ),
                               const SizedBox(height: 22),
                               Center(child: _buildCard()),
                               const SizedBox(height: 8),
@@ -648,12 +666,13 @@ class _VeggiePanel extends StatelessWidget {
 
 // ── Mobile header (narrow screens) ────────────────────────────────────────────
 class _MobileHeader extends StatelessWidget {
-  const _MobileHeader();
+  final VoidCallback onBack;
+  const _MobileHeader({required this.onBack});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(22, 20, 22, 24),
+      padding: const EdgeInsets.fromLTRB(14, 16, 22, 24),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
@@ -676,6 +695,22 @@ class _MobileHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
+          IconButton(
+            onPressed: onBack,
+            tooltip: 'Back',
+            visualDensity: VisualDensity.compact,
+            icon: Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.18),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.arrow_back_rounded,
+                  color: Colors.white, size: 19),
+            ),
+          ),
+          const SizedBox(width: 4),
           Container(
             width: 54,
             height: 54,
@@ -719,16 +754,33 @@ class _MobileHeader extends StatelessWidget {
               ],
             ),
           ),
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.18),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(Icons.eco_rounded,
-                size: 22, color: Colors.white),
-          ),
         ],
+      ),
+    );
+  }
+}
+
+/// Circular back control used on the login screen's wide layout.
+class _LoginBackButton extends StatelessWidget {
+  final VoidCallback onTap;
+  const _LoginBackButton({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white.withOpacity(0.9),
+      shape: const CircleBorder(),
+      elevation: 3,
+      shadowColor: AppColors.primary.withOpacity(0.25),
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        child: const SizedBox(
+          width: 44,
+          height: 44,
+          child: Icon(Icons.arrow_back_rounded,
+              size: 20, color: AppColors.textPrimary),
+        ),
       ),
     );
   }

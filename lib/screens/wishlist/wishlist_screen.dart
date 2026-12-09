@@ -17,7 +17,7 @@ class WishlistScreen extends ConsumerWidget {
 
     if (!isLoggedIn) {
       return Scaffold(
-        appBar: const WebNavBar(),
+        appBar: const WebNavBar(showBack: true),
         backgroundColor: AppColors.background,
         body: Center(
           child: Padding(
@@ -64,7 +64,7 @@ class WishlistScreen extends ConsumerWidget {
     final products = ref.watch(wishlistProductsProvider);
 
     return Scaffold(
-      appBar: const WebNavBar(),
+      appBar: const WebNavBar(showBack: true),
       backgroundColor: AppColors.background,
       body: Scrollbar(
         child: SingleChildScrollView(
